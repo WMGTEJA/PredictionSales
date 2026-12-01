@@ -102,6 +102,13 @@ export default function Layout({ children }: { children: ReactNode }) {
   const isSiSection = location.pathname.startsWith('/si');
   const isFulfillment = location.pathname.startsWith('/fulfillment');
   const isSalesAnalyticsSection = isSoSection || isSiSection || isFulfillment;
+  const activeDbLabel = isSoSection
+    ? getSourceDbLabel(selection.soSourceDb)
+    : isSiSection
+      ? getSourceDbLabel(selection.siSourceDb)
+      : selection.soSourceDb === selection.siSourceDb
+        ? getSourceDbLabel(selection.soSourceDb)
+        : `SO: ${getSourceDbLabel(selection.soSourceDb)} / SI: ${getSourceDbLabel(selection.siSourceDb)}`;
   const isLockedViewportPage =
     location.pathname.startsWith('/suppliers') || location.pathname.startsWith('/users');
 
@@ -390,7 +397,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                   >
                     <SlidersHorizontal className="size-4" />
                     <span className="hidden sm:inline">
-                      {getSourceDbLabel(selection.sourceDb)} · {selection.qtyField.toUpperCase()}
+                      {activeDbLabel} · {selection.qtyField.toUpperCase()}
                     </span>
                     <span className="sm:hidden">Data</span>
                   </button>
@@ -468,19 +475,38 @@ export default function Layout({ children }: { children: ReactNode }) {
           {isSalesAnalyticsSection && filtersOpen && (
             <div className="w-full border-t border-[#c79754]/25 bg-[#240d09] px-4 sm:px-6 py-3.5 text-sm text-[#f5d275]">
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <Database className="size-4 text-[#c79754]" />
-                  <select
-                    value={selection.sourceDb}
-                    onChange={(e) =>
-                      setSelection((p) => ({ ...p, sourceDb: e.target.value as SourceDbFilter }))
-                    }
-                    className="rounded-lg border border-[#c79754]/30 bg-[#37150f] px-3 py-1.5 text-xs font-bold text-[#f5d275]"
-                  >
-                    <option value="ALL">WMG + WMD</option>
-                    <option value="ACC-0002">WMG</option>
-                    <option value="ACC-0006">WMD</option>
-                  </select>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#c79754]">
+                    <span>SO</span>
+                    <select
+                      value={selection.soSourceDb}
+                      onChange={(e) =>
+                        setSelection((p) => ({ ...p, soSourceDb: e.target.value as SourceDbFilter }))
+                      }
+                      aria-label="SO database"
+                      className="rounded-lg border border-[#c79754]/30 bg-[#37150f] px-2.5 py-1.5 text-xs font-bold text-[#f5d275]"
+                    >
+                      <option value="ACC-0002">WMG</option>
+                      <option value="ACC-0006">WMD</option>
+                      <option value="ALL">WMG + WMD</option>
+                    </select>
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#c79754]">
+                    <span>SI</span>
+                    <select
+                      value={selection.siSourceDb}
+                      onChange={(e) =>
+                        setSelection((p) => ({ ...p, siSourceDb: e.target.value as SourceDbFilter }))
+                      }
+                      aria-label="SI database"
+                      className="rounded-lg border border-[#c79754]/30 bg-[#37150f] px-2.5 py-1.5 text-xs font-bold text-[#f5d275]"
+                    >
+                      <option value="ALL">WMG + WMD</option>
+                      <option value="ACC-0002">WMG</option>
+                      <option value="ACC-0006">WMD</option>
+                    </select>
+                  </label>
                 </div>
 
                 <div className="flex items-center gap-1.5">

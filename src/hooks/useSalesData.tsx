@@ -16,6 +16,7 @@ import {
   fetchSupabaseSalesRows,
   getCachedSupabaseRows,
   type DataSelectionConfig,
+  type SourceDbFilter,
   type SupabaseSalesRow,
 } from '../lib/supabase';
 
@@ -77,7 +78,11 @@ interface SalesDataContextType {
 
 const SO_MANUAL_KEY = 'prediction-sales:so-manual-adjustments-v3';
 const SI_MANUAL_KEY = 'prediction-sales:si-manual-adjustments-v3';
-const SELECTION_KEY = 'prediction-sales:data-selection-v2';
+const SELECTION_KEY = 'prediction-sales:data-selection-v3';
+
+function isValidSourceDb(value: unknown): value is SourceDbFilter {
+  return value === 'ALL' || value === 'ACC-0002' || value === 'ACC-0006';
+}
 
 function loadManual(key: string): Record<string, number> {
   try {
@@ -96,6 +101,12 @@ function loadSelection(): DataSelectionConfig {
       return {
         ...DEFAULT_DATA_SELECTION,
         ...parsed,
+        soSourceDb: isValidSourceDb(parsed.soSourceDb)
+          ? parsed.soSourceDb
+          : DEFAULT_DATA_SELECTION.soSourceDb,
+        siSourceDb: isValidSourceDb(parsed.siSourceDb)
+          ? parsed.siSourceDb
+          : DEFAULT_DATA_SELECTION.siSourceDb,
         soTables: Array.isArray(parsed.soTables) && parsed.soTables.length > 0 ? parsed.soTables : ['SO'],
         siTables: Array.isArray(parsed.siTables) && parsed.siTables.length > 0 ? parsed.siTables : ['IV'],
       };

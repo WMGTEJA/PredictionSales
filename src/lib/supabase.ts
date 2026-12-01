@@ -37,7 +37,8 @@ export type QtyFieldChoice = 'sqty' | 'qty';
 export type DocTypeCode = 'SO' | 'SI' | 'IV' | 'DO' | 'CS' | 'CN' | 'DN';
 
 export interface DataSelectionConfig {
-  sourceDb: SourceDbFilter;
+  soSourceDb: SourceDbFilter;
+  siSourceDb: SourceDbFilter;
   fromPeriod: string; // '' = earliest available
   toPeriod: string;   // '' = latest available
   qtyField: QtyFieldChoice;
@@ -47,7 +48,8 @@ export interface DataSelectionConfig {
 }
 
 export const DEFAULT_DATA_SELECTION: DataSelectionConfig = {
-  sourceDb: 'ALL',
+  soSourceDb: 'ACC-0002', // WMG
+  siSourceDb: 'ALL',      // WMG + WMD
   fromPeriod: '',
   toPeriod: '',
   qtyField: 'sqty',
@@ -271,6 +273,15 @@ export function extractFilterOptions(allRows: SupabaseSalesRow[]): {
   };
 }
 
+function matchesSourceDb(
+  rowSourceDb: SupabaseSalesRow['source_db'],
+  filter: SourceDbFilter,
+): boolean {
+  if (filter === 'ALL') return true;
+  const alias = SOURCE_DB_LABELS[filter];
+  return rowSourceDb === filter || rowSourceDb === alias;
+}
+
 export function buildMasterDataFromSupabaseRows(
   allRows: SupabaseSalesRow[],
   config: DataSelectionConfig = DEFAULT_DATA_SELECTION,
@@ -283,10 +294,9 @@ export function buildMasterDataFromSupabaseRows(
   const effectiveToPeriod = config.toPeriod || getAutoMaxPeriod();
 
   const rows = allRows.filter((r) => {
-    if (config.sourceDb !== 'ALL') {
-      const alias = SOURCE_DB_LABELS[config.sourceDb];
-      if (r.source_db !== config.sourceDb && r.source_db !== alias) return false;
-    }
+    const isSo = soSet.has(r.doc_type) && matchesSourceDb(r.source_db, config.soSourceDb);
+    const isSi = siSet.has(r.doc_type) && matchesSourceDb(r.source_db, config.siSourceDb);
+    if (!isSo && !isSi) return false;
     if (config.fromPeriod && r.period < config.fromPeriod) return false;
     if (effectiveToPeriod && r.period > effectiveToPeriod) return false;
     if (config.stockGroup !== 'ALL' && (r.stock_group || '').trim() !== config.stockGroup) return false;
@@ -339,7 +349,7 @@ export function buildMasterDataFromSupabaseRows(
     const period = r.period;
     if (!code || !period) continue;
 
-    if (soSet.has(r.doc_type)) {
+    if (soSet.has(r.doc_type) && matchesSourceDb(r.source_db, config.soSourceDb)) {
       if (compName) soCompanies.add(compName);
       if (desc && !soItemDesc.has(code)) soItemDesc.set(code, desc);
       soRawRows.push({
@@ -366,7 +376,7 @@ export function buildMasterDataFromSupabaseRows(
       }
     }
 
-    if (siSet.has(r.doc_type)) {
+    if (siSet.has(r.doc_type) && matchesSourceDb(r.source_db, config.siSourceDb)) {
       // Credit Notes (CN) subtract from net sales
       const sign = r.doc_type === 'CN' ? -1 : 1;
       const qty = sign * qtyVal;
@@ -414,7 +424,7 @@ export function buildMasterDataFromSupabaseRows(
   const soMonthlyReports: StoredReport[] = periods.map((p) => {
     const items = Array.from(soMonthItemMap.get(p)!.values());
     return {
-      id: `so-${config.sourceDb}-${p}`,
+      id: `so-${config.soSourceDb}-${p}`,
       period: p,
       fileName: `Sales Order (${formatPeriodShort(p)})`,
       filePath: null,
@@ -430,7 +440,7 @@ export function buildMasterDataFromSupabaseRows(
   const siMonthlyReports: StoredReport[] = periods.map((p) => {
     const items = Array.from(siMonthItemMap.get(p)!.values());
     return {
-      id: `si-${config.sourceDb}-${p}`,
+      id: `si-${config.siSourceDb}-${p}`,
       period: p,
       fileName: `Sales Invoice (${formatPeriodShort(p)})`,
       filePath: null,
