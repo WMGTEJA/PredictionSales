@@ -4,8 +4,11 @@ dist/
 
 # Local environment
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+supabase/.env
+*.pem
+*.key
 firebird-sync/.env
 firebird-sync/.venv/
 firebird-sync/__pycache__/

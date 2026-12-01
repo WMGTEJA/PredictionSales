@@ -1,7 +1,6 @@
 -- ============================================================================
 -- Purchase (PredictionSales) Migration: Create public.users Table
 -- Run in PredictionSales Supabase SQL Editor
--- (https://nqxkywfmkakdkhdwivck.supabase.co)
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS public.users (

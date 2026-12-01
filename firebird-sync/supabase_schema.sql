@@ -1,4 +1,4 @@
--- Run this in your Supabase SQL Editor (https://nqxkywfmkakdkhdwivck.supabase.co)
+-- Run this in your Purchase (PredictionSales) Supabase SQL Editor
 -- Safe to run on an existing table or a fresh project.
 
 create table if not exists public.sales_monthly_records (

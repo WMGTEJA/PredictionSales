@@ -11,9 +11,14 @@ import type {
   StoredReport,
 } from './types';
 
-export const SUPABASE_URL = 'https://nqxkywfmkakdkhdwivck.supabase.co';
-export const SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xeGt5d2Zta2FrZGtoZHdpdmNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4MTQ1MzUsImV4cCI6MjExMDM5MDUzNX0.3vmwCjUQrqAxPcq2xpOC-P1hzEGGrO52RZ2AP-QzaGM';
+export const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
+export const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  console.error(
+    '[Purchase] Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY environment variables.'
+  );
+}
 
 export type SourceDbFilter = 'ALL' | 'ACC-0002' | 'ACC-0006';
 

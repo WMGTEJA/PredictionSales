@@ -36,7 +36,7 @@ RAW_DATABASES = os.getenv(
     r'ACC-0002=C:\eStream\SQLAccounting\DB\ACC-0002.FDB,ACC-0006=C:\eStream\SQLAccounting\DB\ACC-0006.FDB',
 )
 
-SUPABASE_URL = os.getenv('SUPABASE_URL', 'https://nqxkywfmkakdkhdwivck.supabase.co').rstrip('/')
+SUPABASE_URL = os.getenv('SUPABASE_URL', '').rstrip('/')
 SUPABASE_SERVICE_ROLE_KEY = os.getenv('SUPABASE_SERVICE_ROLE_KEY', '')
 
 DOC_TABLES = [
