@@ -15,15 +15,9 @@ html {
   min-height: 100%;
   width: 100%;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: clip;
   scroll-behavior: smooth;
-  font-size: 15px; /* Boost base font size so typography is legible and clear */
-}
-
-@media (min-width: 1280px) {
-  html {
-    font-size: 15.5px;
-  }
+  font-size: 16px;
 }
 
 body {
@@ -36,7 +30,7 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 #root {
@@ -59,7 +53,7 @@ body {
     #faf8f0;
   color: #37150f;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Subtle decorative bubbly circles in the background */
@@ -148,26 +142,26 @@ body {
   outline: none;
 }
 
-/* Mobile table compaction: smaller fonts & tighter padding to reduce scrolling */
+/* Mobile table readability */
 @media (max-width: 767px) {
   .table-scroll table {
-    font-size: 11px;
-    line-height: 1.3;
+    font-size: 13px;
+    line-height: 1.4;
   }
 
   .table-scroll th,
   .table-scroll td {
-    font-size: 11px;
-    padding: 0.35rem 0.45rem;
+    font-size: 13px;
+    padding: 0.6rem 0.65rem;
   }
 
   .table-scroll th[class*="min-w-"] {
-    min-width: 58px;
+    min-width: 68px;
   }
 
   .table-scroll td input {
-    font-size: 11px;
-    padding: 0.2rem 0.3rem;
+    font-size: 13px;
+    padding: 0.35rem 0.45rem;
   }
 }
 
