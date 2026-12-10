@@ -19,7 +19,9 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import {
   buildEffectivePermissionsMap,
+  hasCustomPermissions,
   isAdminRole,
+  isSuperAdminUser,
   MODULE_DEFINITIONS,
   PERMISSION_PRESETS,
   type AccessLevel,
@@ -119,7 +121,7 @@ export default function UserManagement() {
     const active = users.filter((u) => u.status === 'Active').length;
     const admins = users.filter((u) => isAdminRole(u.role)).length;
     const customized = users.filter(
-      (u) => !isAdminRole(u.role) && u.permissions && Object.keys(u.permissions).length > 0,
+      (u) => !isSuperAdminUser(u) && hasCustomPermissions(u),
     ).length;
     return { total: users.length, active, admins, customized };
   }, [users]);
@@ -148,7 +150,10 @@ export default function UserManagement() {
     try {
       const payload: PermissionsMap = {};
       for (const mod of MODULE_DEFINITIONS) {
-        if (mod.adminOnly) continue;
+        if (mod.adminOnly) {
+          payload[mod.key] = 'none';
+          continue;
+        }
         payload[mod.key] = draftPerms[mod.key] ?? 'none';
       }
 
@@ -337,7 +342,6 @@ export default function UserManagement() {
               ) : (
                 filteredUsers.map((u) => {
                   const eff = buildEffectivePermissionsMap(u);
-                  const admin = isAdminRole(u.role);
 
                   return (
                     <tr key={u.id} className="transition-colors hover:bg-[#faf8f0]/90">
@@ -443,13 +447,13 @@ export default function UserManagement() {
                           onClick={() => openManageAccess(u)}
                           className={clsx(
                             'bubbly-btn inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer',
-                            admin
+                            isSuperAdminUser(u)
                               ? 'border border-[#c79754]/40 bg-[#faf8f0] text-[#37150f] hover:bg-[#f5d275]/30'
                               : 'bg-[#91171d] text-[#f5d275] hover:bg-[#be3937]',
                           )}
                         >
                           <SlidersHorizontal className="size-3.5" />
-                          <span>{admin ? 'View Access' : 'Manage Access'}</span>
+                          <span>{isSuperAdminUser(u) ? 'View Access' : 'Manage Access'}</span>
                         </button>
                       </td>
                     </tr>
@@ -494,13 +498,13 @@ export default function UserManagement() {
 
             {/* Modal Body */}
             <div className="flex-1 space-y-5 overflow-y-auto p-6">
-              {isAdminRole(editingUser.role) ? (
+              {isSuperAdminUser(editingUser) ? (
                 <div className="flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-900">
                   <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-600" />
                   <div>
-                    <p className="font-extrabold">Admin Account — Full Access Enabled</p>
+                    <p className="font-extrabold">Superadmin Account — Full Access Enabled</p>
                     <p className="mt-1 opacity-85">
-                      Admin users automatically have full View & Edit access across every page, tab, and User Management. To restrict this user, change their role in MainApp → Team & Access.
+                      Superadmin always has full View &amp; Edit access across every page, tab, and User Management.
                     </p>
                   </div>
                 </div>
@@ -622,9 +626,9 @@ export default function UserManagement() {
                 onClick={() => setEditingUser(null)}
                 className="rounded-full border border-[#c79754]/40 px-4 py-2 text-xs font-extrabold text-[#37150f] hover:bg-[#faf8f0] cursor-pointer"
               >
-                {isAdminRole(editingUser.role) ? 'Close' : 'Cancel'}
+                {isSuperAdminUser(editingUser) ? 'Close' : 'Cancel'}
               </button>
-              {!isAdminRole(editingUser.role) && (
+              {!isSuperAdminUser(editingUser) && (
                 <button
                   type="button"
                   onClick={() => void handleSavePermissions()}

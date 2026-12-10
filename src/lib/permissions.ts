@@ -167,6 +167,22 @@ export const PERMISSION_PRESETS: PermissionPreset[] = [
     },
   },
   {
+    id: 'sales_analytics_only',
+    label: 'Sales Analytics Only (SO / SI / SO vs SI)',
+    description: 'View-only access strictly to Sales Orders, Sales Invoices & SO vs SI',
+    permissions: {
+      so: 'view',
+      si: 'view',
+      fulfillment: 'view',
+      suppliers_master: 'none',
+      suppliers_raw_materials: 'none',
+      planning_recipe: 'none',
+      planning_products: 'none',
+      planning_summary: 'none',
+      users: 'none',
+    },
+  },
+  {
     id: 'view_only',
     label: 'View Only',
     description: 'Read-only access to non-confidential pages',
@@ -211,40 +227,77 @@ export interface PurchaseUserRecord {
   updated_at?: string;
 }
 
+export const SUPERADMIN_EMAIL = 'wmgteja@gmail.com';
+
 export function isAdminRole(role?: string | null): boolean {
-  return String(role || '').trim().toLowerCase() === 'admin';
+  const clean = String(role || '').trim().toLowerCase();
+  return clean === 'admin' || clean === 'superadmin';
+}
+
+export function isSuperAdminUser(
+  user: Pick<PurchaseUserRecord, 'role' | 'email'> | null | undefined,
+): boolean {
+  if (!user) return false;
+  const role = String(user.role || '').trim().toLowerCase();
+  const email = String(user.email || '').trim().toLowerCase();
+  return role === 'superadmin' || (role === 'admin' && email === SUPERADMIN_EMAIL);
+}
+
+export function hasCustomPermissions(
+  user: Pick<PurchaseUserRecord, 'permissions'> | null | undefined,
+): boolean {
+  return Boolean(
+    user?.permissions &&
+      typeof user.permissions === 'object' &&
+      Object.keys(user.permissions).length > 0,
+  );
 }
 
 export function getEffectiveLevel(
-  user: Pick<PurchaseUserRecord, 'role' | 'permissions'> | null | undefined,
+  user: Partial<Pick<PurchaseUserRecord, 'role' | 'email' | 'permissions'>> | null | undefined,
   key: ModuleKey,
 ): AccessLevel {
   if (!user) return 'none';
 
   const def = MODULE_DEFINITIONS.find((m) => m.key === key);
+
+  // Superadmin (Teja) always has full access to every module
+  if (isSuperAdminUser(user as Pick<PurchaseUserRecord, 'role' | 'email'>)) {
+    if (!def) return 'edit';
+    return def.allowedLevels.includes('edit') ? 'edit' : 'view';
+  }
+
+  const perms = user.permissions;
+  const hasExplicitPerms = hasCustomPermissions(user);
+
+  // If explicit per-module permissions are saved (including for scoped Admins like Mr Mani),
+  // strictly enforce them.
+  if (hasExplicitPerms && perms) {
+    if (key in perms) {
+      const val = perms[key];
+      if (val === 'none' || val === 'view' || val === 'edit') {
+        if (def && !def.allowedLevels.includes(val)) {
+          return val === 'edit' && def.allowedLevels.includes('view') ? 'view' : 'none';
+        }
+        return val;
+      }
+    }
+    if (def?.adminOnly) return 'none';
+    return 'none';
+  }
+
+  // Full Admin (no custom restrictions configured, e.g. Mr Dev)
   if (isAdminRole(user.role)) {
     if (!def) return 'edit';
     return def.allowedLevels.includes('edit') ? 'edit' : 'view';
   }
 
   if (def?.adminOnly) return 'none';
-
-  const perms = user.permissions;
-  if (perms && typeof perms === 'object' && key in perms) {
-    const val = perms[key];
-    if (val === 'none' || val === 'view' || val === 'edit') {
-      if (def && !def.allowedLevels.includes(val)) {
-        return val === 'edit' && def.allowedLevels.includes('view') ? 'view' : 'none';
-      }
-      return val;
-    }
-  }
-
   return DEFAULT_NON_ADMIN_PERMISSIONS[key];
 }
 
 export function canViewModule(
-  user: Pick<PurchaseUserRecord, 'role' | 'permissions'> | null | undefined,
+  user: Partial<Pick<PurchaseUserRecord, 'role' | 'email' | 'permissions'>> | null | undefined,
   key: ModuleKey,
 ): boolean {
   const level = getEffectiveLevel(user, key);
@@ -252,14 +305,14 @@ export function canViewModule(
 }
 
 export function canEditModule(
-  user: Pick<PurchaseUserRecord, 'role' | 'permissions'> | null | undefined,
+  user: Partial<Pick<PurchaseUserRecord, 'role' | 'email' | 'permissions'>> | null | undefined,
   key: ModuleKey,
 ): boolean {
   return getEffectiveLevel(user, key) === 'edit';
 }
 
 export function buildEffectivePermissionsMap(
-  user: Pick<PurchaseUserRecord, 'role' | 'permissions'> | null | undefined,
+  user: Partial<Pick<PurchaseUserRecord, 'role' | 'email' | 'permissions'>> | null | undefined,
 ): Record<ModuleKey, AccessLevel> {
   const result = {} as Record<ModuleKey, AccessLevel>;
   for (const mod of MODULE_DEFINITIONS) {
@@ -269,7 +322,7 @@ export function buildEffectivePermissionsMap(
 }
 
 export function getFirstAllowedPath(
-  user: Pick<PurchaseUserRecord, 'role' | 'permissions'> | null | undefined,
+  user: Partial<Pick<PurchaseUserRecord, 'role' | 'email' | 'permissions'>> | null | undefined,
 ): string {
   if (canViewModule(user, 'so')) return '/so/dashboard';
   if (canViewModule(user, 'si')) return '/si/dashboard';

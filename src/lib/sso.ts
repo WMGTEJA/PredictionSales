@@ -1,4 +1,4 @@
-export type SsoUserRole = 'account_manager' | 'manager' | 'admin' | 'staff';
+export type SsoUserRole = 'superadmin' | 'account_manager' | 'manager' | 'admin' | 'staff';
 
 export interface SsoUser {
   id: string;
@@ -9,6 +9,8 @@ export interface SsoUser {
   department: string;
   avatarInitials: string;
   phone: string;
+  isSuperAdmin?: boolean;
+  accessibleApps?: string[];
 }
 
 interface SsoPayload {
@@ -20,6 +22,8 @@ interface SsoPayload {
   department?: string;
   avatar_initials?: string;
   phone?: string;
+  is_superadmin?: boolean;
+  accessible_apps?: string[];
   portal_url?: string;
   issued_at?: number;
 }
@@ -28,7 +32,7 @@ export const STORAGE_KEY_SESSION = 'wm_portal_active_user_v1';
 export const STORAGE_KEY_PORTAL_URL = 'wm_portal_mainapp_url_v1';
 export const DEFAULT_MAIN_APP_URL = 'https://tejawmd.github.io/MainApp/';
 
-const VALID_ROLES: SsoUserRole[] = ['account_manager', 'manager', 'admin', 'staff'];
+const VALID_ROLES: SsoUserRole[] = ['superadmin', 'account_manager', 'manager', 'admin', 'staff'];
 const MAX_TOKEN_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 function isValidHttpUrl(value: unknown): value is string {
@@ -69,8 +73,24 @@ function buildUserFromPayload(payload: SsoPayload): SsoUser | null {
   const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
   const id = typeof payload.id === 'string' ? payload.id.trim() : '';
   const role = (typeof payload.role === 'string' ? payload.role.trim().toLowerCase() : '') as SsoUserRole;
+  const isSuperAdmin =
+    payload.is_superadmin === true ||
+    role === 'superadmin' ||
+    email === 'wmgteja@gmail.com';
+  const accessibleApps = Array.isArray(payload.accessible_apps)
+    ? payload.accessible_apps.map((a) => String(a).trim().toLowerCase())
+    : undefined;
 
   if (!email || !id || !VALID_ROLES.includes(role)) {
+    return null;
+  }
+
+  if (
+    !isSuperAdmin &&
+    accessibleApps &&
+    !accessibleApps.includes('purchase') &&
+    !accessibleApps.includes('prediction')
+  ) {
     return null;
   }
 
@@ -106,6 +126,8 @@ function buildUserFromPayload(payload: SsoPayload): SsoUser | null {
       (typeof payload.avatar_initials === 'string' && payload.avatar_initials.trim()) ||
       name.substring(0, 2).toUpperCase(),
     phone: typeof payload.phone === 'string' ? payload.phone : '',
+    isSuperAdmin,
+    accessibleApps,
   };
 }
 
